@@ -131,7 +131,8 @@ PMSG=(REV.length?REV.length+" título(s) para conferir. Corrija o que precisar e
 async function abre(i){var p=PEND[i],v=document.getElementById("pw"+i).value;PEND.splice(i,1);await um(p.buf,p.fn,v);draw()}
 function key(x){return(x.credor||"").trim().toUpperCase()+"|"+x.venc+"|"+Number(x.valor).toFixed(2)+"|"+(x.num||"").trim().toUpperCase()}
 function same(a,b){if(a.cod&&b.cod)return a.cod==b.cod;return key(a)==key(b)}
-function dupDe(x){return T.some(function(t){return same(x,t)})}
+function sameNF(x,t){if(!x.nf||x.venc!=t.venc||Math.abs(x.valor-t.valor)>0.005)return false;var n=function(v){var m=String(v||"").match(/\d+/);return m?m[0].replace(/^0+/,""):""},p=function(c){return String(c||"").trim().toUpperCase().split(/\s+/)[0]};return(n(t.num)&&n(t.num)==n(x.nf))||(p(x.credor)&&p(x.credor)==p(t.credor))}
+function dupDe(x){return T.some(function(t){return same(x,t)||sameNF(x,t)})}
 function dupI(x,i){return dupDe(x)||REV.slice(0,i).some(function(y){return same(x,y)})}
 function addRev(a){a.forEach(function(x){REV.push(x)})}
 function salvaRev(){var n=0,sem=0,du=0;REV.forEach(function(x,i){if(!x.sel)return;if(dupI(x,i)){du++;return}if(!x.credor.trim()||!x.venc){sem++;return}T.push({id:Date.now()+i,venc:x.venc,credor:x.credor.trim().toUpperCase(),num:x.num,valor:x.valor,banco:x.banco,cod:x.cod,emissao:x.emissao||"",nf:x.nf||"",cat:x.cat||catOf({credor:x.credor}),sub:x.sub&&(x.cat||catOf(x))=="O"?x.sub:"",pago:null});n++;x.done=1});REV=REV.filter(function(x){return!x.done});save();PMSG=n+" título(s) salvo(s)."+(du?" "+du+" já cadastrado(s), ignorado(s).":"")+(sem?" "+sem+" sem credor ou vencimento: preencha para salvar.":"");draw()}
