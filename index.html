@@ -27,6 +27,14 @@ button.pri{width:100%;margin-top:14px;padding:12px;border:0;border-radius:6px;ba
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .az{color:var(--az)}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 5px;text-align:right;border-top:1px solid var(--bd)}td:first-child,th:first-child{text-align:left}
 table.ts{font-size:12px}table.ts td,table.ts th{padding:5px 4px}table.ts td:first-child,table.ts th:first-child{position:sticky;left:0;background:var(--card)}table.ts .sm{padding:3px 6px;font-size:12px}
+main.largo{max-width:1200px}
+@media(min-width:700px){
+main{max-width:720px}main.largo{max-width:1360px}
+main:has(nav button){display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:14px;align-items:start}
+main:has(nav button) nav{grid-column:1;grid-row:1/3;flex-direction:column;overflow:visible;margin-top:2px}
+main:has(nav button) #v,main:has(nav button) #dbx{grid-column:2;min-width:0}
+nav button{flex:0 0 auto;text-align:left;border-bottom:0;border-left:3px solid transparent}
+}
 </style>
 </head>
 <body>
@@ -261,7 +269,7 @@ function entra(u,p){SES={usuario:u,perfil:p};try{sessionStorage.setItem("ses",JS
 function sair(){SES=null;ajOK=false;try{sessionStorage.removeItem("ses")}catch(e){}lv="in";draw()}
 function nav(){document.getElementById("nav").innerHTML=TABS.map(function(t,i){return t=="Ajustes"&&SES.perfil!="admin"?"":'<button class="'+(i==tab?"on":"")+'" onclick="go('+i+')">'+t+"</button>"}).join("")+'<button onclick="sair()">Sair ('+esc(SES.usuario)+")</button>"}
 function go(i){tab=i;msg="";if(TABS[i]!="Ajustes")ajOK=false;draw()}
-function draw(){var nv=document.getElementById("nav"),v=document.getElementById("v");if(!SES){nv.innerHTML="";v.innerHTML=loginView();return}nav();var f=[vLancar,vConsulta,vSemana,vAvencer,vDespesas,vDiversas,vQuadros,vFerias,vSaldo,vAjustes][tab],h;try{h=(tab==0?alertas():"")+f()}catch(e){h='<div class="card bad">Erro ao montar esta aba: '+esc(e.message)+". Me envie esta mensagem.</div>"}v.innerHTML=h;document.querySelector("main").style.maxWidth=TABS[tab]=="Saldo do dia"?"1200px":"560px"}
+function draw(){var nv=document.getElementById("nav"),v=document.getElementById("v");if(!SES){nv.innerHTML="";v.innerHTML=loginView();return}nav();var f=[vLancar,vConsulta,vSemana,vAvencer,vDespesas,vDiversas,vQuadros,vFerias,vSaldo,vAjustes][tab],h;try{h=(tab==0?alertas():"")+f()}catch(e){h='<div class="card bad">Erro ao montar esta aba: '+esc(e.message)+". Me envie esta mensagem.</div>"}v.innerHTML=h;document.querySelector("main").classList.toggle("largo",TABS[tab]=="Saldo do dia")}
 var G=function(i){var e=document.getElementById(i);return e?e.value:""},ME=function(m){var e=document.getElementById("lme");if(e)e.textContent=m},dly=function(){fails++;return new Promise(function(r){setTimeout(r,Math.min(4000,fails*600))})};
 function loginView(){var h='<div class="card"><b>Títulos a pagar</b>';
 if(!U.length){var leg=!!C.pw;return h+'<div class="mut">Primeiro acesso: criar o administrador. '+(leg?"Use a mesma senha que você já definiu.":"Defina a senha dele.")+'</div><label>Usuário</label><input id="lu" autocomplete="username"><label>E-mail (só registro; o app não envia e-mail)</label><input id="le" type="email"><label>'+(leg?"Senha atual":"Senha")+'</label><input type="password" id="lp">'+(leg?"":'<label>Repita a senha</label><input type="password" id="lp2">')+'<label>Código de recuperação (guarde bem; use 8 ou mais caracteres)</label><input type="password" id="lr"><div class="bad" id="lme">'+lm+'</div><button class="pri" onclick="criaAdmin()">Criar administrador</button><label style="margin-top:18px">Já tem backup? Senha do backup (se criptografado)</label><input type="password" id="rkp"><label>Arquivo do backup (.json)</label><input type="file" accept=".json" onchange="lerBk(this)"><div class="mut">'+bkm+'</div>'+(RB?'<button class="pri" id="rb" onclick="aplicaBk()">Restaurar backup</button>':"")+'</div>'}
