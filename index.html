@@ -32,7 +32,7 @@ table.ts{font-size:12px}table.ts td,table.ts th{padding:5px 4px}table.ts td:firs
 <body>
 <main>
 <nav id="nav"></nav>
-<div id="v"></div>
+<div id="v"></div><div id="dbx"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -41,7 +41,7 @@ var TABS=["Lançar","Consulta","Semana","A vencer","Despesas","Diversas","Quadro
 var BANCOS={"004":"BN","001":"BB","033":"SANTA","070":"BRB","104":"CX","224":"FIBRA","237":"BRA","329":"QI","336":"C6","341":"ITAU","422":"SAFRA","643":"PINE","655":"BV","745":"CITI","748":"SICRED","756":"SICOOB"};
 var FIXOS={"01-01":"Confraternização","04-21":"Tiradentes","05-01":"Dia do Trabalho","09-07":"Independência","10-12":"N. Sra. Aparecida","11-02":"Finados","11-15":"República","11-20":"Consciência Negra","12-25":"Natal"};
 function ld(k,d){try{var x=localStorage.getItem(k);return x?JSON.parse(x):d}catch(e){return d}}
-function sv(k,x){try{localStorage.setItem(k,JSON.stringify(x))}catch(e){}}
+function sv(k,x){try{localStorage.setItem(k,JSON.stringify(x))}catch(e){}if(window.dbxMuda)dbxMuda()}
 var T=ld("titulos",[]),C=ld("cfg",{carnaval:true,corpus:true,off:[],extras:[]});
 var p2=function(n){return(n<10?"0":"")+n};
 var D=function(s){var a=s.split("-");return new Date(Date.UTC(+a[0],a[1]-1,+a[2]))};
@@ -346,6 +346,70 @@ if(dl&&dl.k=="q"){var qx=Q.filter(function(y){return y.id==dl.id})[0];if(qx)h+='
 h+=QD?fQ():'<button class="pri" style="margin-top:0" onclick="qNovo()">Novo quadro</button>';
 return h+srt.map(function(x,i){var t=qT(x),nx=srt[i+1],vr=nx?t.t-qT(nx).t:null;return'<div class="card"><div class="row"><b>DATA EM '+br(x.d)+'</b><span><button class="sm" onclick="qEd('+x.id+')">Editar</button> <button class="sm" onclick="askDel(\'q\','+x.id+')">Excluir</button></span></div>'+x.itens.map(function(i){return'<div class="row mut"><span>'+esc(i.n)+"</span><span>"+cz(i.v)+"</span></div>"}).join("")+'<div class="row" style="border-top:1px solid var(--bd);margin-top:6px;padding-top:6px"><span>TOTAL-CRED</span><b>'+cz(t.c)+'</b></div><div class="row"><span>DÉBITOS</span><b>'+cz(x.deb)+'</b></div><div class="row"><b>TOTAL-GERAL</b><b>'+cs(t.t)+"</b></div>"+(vr==null?"":'<div class="row mut"><span>Variação em relação ao quadro anterior</span><span>'+cs(vr)+"</span></div>")+"</div>"}).join("")}
 draw();
+</script>
+<script>
+(function(){
+var KEY="eqxwicsdmrhf15p",ARQ="/banco.json",AU="dbx_auth",NOMES={titulos:"titulos",excluidos:"excluidos",saldo:"saldo",outras:"outras",diversas:"diversas",cfg:"cfg",usuarios:"usuarios",pedidos:"pedidos",log:"log",ferias_func:"ferias_func",ferias_reg:"ferias_reg",quadros:"quadros"};
+var A=ld(AU,{}),tk=null,tkAte=0,busy=false,again=false,timer=null,aplicando=false,msgD="",conf=null,novo=null;
+var el=document.getElementById("dbx");
+function grava(){localStorage.setItem(AU,JSON.stringify(A))}
+function redir(){return location.origin+location.pathname.replace(/index\.html$/,"")}
+function u64(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function tela(){
+var h='<div class="card"><b>Dropbox</b>';
+if(!A.rt)h+='<div class="mut">Senha dos dados (mín. 8; a mesma em todos os aparelhos)</div><input type="password" id="dbp"><button class="sm" style="margin-top:6px" onclick="dbxLigar()">Conectar ao Dropbox</button>';
+else{h+='<div class="mut">'+(msgD||"Conectado.")+'</div>';
+if(conf)h+='<div class="bad">Os dados deste aparelho e os do Dropbox são diferentes. Escolha qual manter; o outro será substituído.</div><button class="sm" onclick="dbxUsar(this)">Usar os do Dropbox</button> <button class="sm" onclick="dbxEnviar(this)">Enviar os deste aparelho</button>';
+else if(novo)h+='<button class="sm" onclick="dbxAtualizar()">Carregar dados novos</button> ';
+else h+='<button class="sm" onclick="dbxSync()">Sincronizar agora</button> ';
+h+='<button class="sm" onclick="dbxSair(this)">Desconectar</button>'}
+el.innerHTML=h+(!A.rt&&msgD?'<div class="bad">'+msgD+'</div>':"")+"</div>"}
+function diz(m){msgD=m;tela()}
+function duas(b){if(b.dataset.c=="1")return true;b.dataset.c="1";b.textContent="Confirmar: "+b.textContent;return false}
+window.dbxLigar=async function(){var p=G("dbp");if(p.length<8){diz("A senha dos dados precisa de 8 caracteres ou mais.");return}
+A={pw:p,ver:u64(crypto.getRandomValues(new Uint8Array(48)))};grava();
+var c=u64(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(A.ver)));
+location.href="https://www.dropbox.com/oauth2/authorize?"+new URLSearchParams({client_id:KEY,response_type:"code",code_challenge:c,code_challenge_method:"S256",token_access_type:"offline",redirect_uri:redir()})};
+window.dbxSair=function(b){if(!duas(b))return;A={};tk=null;conf=novo=null;grava();diz("")};
+async function token(dados){var r=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",body:new URLSearchParams(Object.assign({client_id:KEY},dados))});
+if(!r.ok){if(r.status==400){A={};grava();throw"A autorização expirou. Conecte de novo."}throw"Erro do Dropbox ("+r.status+")."}
+var j=await r.json();tk=j.access_token;tkAte=Date.now()+(j.expires_in-60)*1000;return j}
+async function api(op,arg,corpo){if(!tk||Date.now()>tkAte)await token({grant_type:"refresh_token",refresh_token:A.rt});
+var h={Authorization:"Bearer "+tk,"Dropbox-API-Arg":JSON.stringify(arg)};if(corpo)h["Content-Type"]="application/octet-stream";
+return fetch("https://content.dropboxapi.com/2/files/"+op,{method:"POST",headers:h,body:corpo})}
+async function baixar(){var r=await api("download",{path:ARQ});
+if(r.status==409){if(/not_found/.test(await r.text()))return null;throw"Não consegui ler o arquivo no Dropbox."}
+if(!r.ok)throw"Erro ao baixar ("+r.status+").";
+return{rev:JSON.parse(r.headers.get("dropbox-api-result")).rev,txt:await r.text()}}
+async function abrir(x){var o;try{o=JSON.parse(await dec(JSON.parse(x.txt),A.pw))}catch(e){A={};grava();throw"Senha dos dados incorreta. Conecte de novo com a senha certa."}return o}
+async function enviar(rev){var n=A.n||0,corpo=await enc(JSON.stringify(bkObj()),A.pw);
+var r=await api("upload",{path:ARQ,mode:rev?{".tag":"update",update:rev}:"add",autorename:false,mute:true},corpo);
+if(r.status==409){again=true;return}
+if(!r.ok)throw"Erro ao enviar ("+r.status+").";
+A.rev=(await r.json()).rev;A.dirty=(A.n||0)!=n;grava();if(A.dirty)again=true}
+function aplicar(o,rev){aplicando=true;for(var k in NOMES){var v=o[k];if(v===undefined||(k=="usuarios"&&!v.length))continue;localStorage.setItem(NOMES[k],JSON.stringify(v))}
+A.rev=rev;A.dirty=false;grava();location.reload()}
+function ok(){diz("Sincronizado às "+new Date().toLocaleTimeString("pt-BR").slice(0,5)+".")}
+async function sync(inicio){if(!A.rt||aplicando||conf)return;if(busy){again=true;return}busy=true;again=false;var falhou=false;
+try{diz("Sincronizando…");var x=await baixar();
+if(!x){await enviar(null);if(!again)ok()}
+else if(x.rev==A.rev){novo=null;if(A.dirty)await enviar(x.rev);if(!again)ok()}
+else{var o=await abrir(x),vazio=!ld("titulos",[]).length&&!ld("saldo",[]).length;
+if((A.rev&&!A.dirty)||(!A.rev&&vazio)){if(inicio){aplicar(o,x.rev)}else{novo={o:o,rev:x.rev};diz("Há dados novos no Dropbox.")}}
+else{conf={o:o,rev:x.rev};diz("")}}
+}catch(e){falhou=true;diz(typeof e=="string"?e:"Sem conexão. As alterações serão enviadas depois.")}
+busy=false;if(again&&!falhou)setTimeout(sync,500)}
+window.dbxSync=function(){sync(false)};
+window.dbxAtualizar=function(){if(novo&&!A.dirty)aplicar(novo.o,novo.rev);else{novo=null;sync(false)}};
+window.dbxUsar=function(b){if(duas(b))aplicar(conf.o,conf.rev)};
+window.dbxEnviar=async function(b){if(!duas(b))return;var rev=conf.rev;conf=null;busy=true;try{diz("Enviando…");await enviar(rev);if(!again)ok()}catch(e){diz(typeof e=="string"?e:"Sem conexão.")}busy=false;if(again)sync(false)};
+window.dbxMuda=function(){if(!A.rt||aplicando)return;A.dirty=true;A.n=(A.n||0)+1;grava();clearTimeout(timer);timer=setTimeout(function(){sync(false)},3000)};
+addEventListener("online",function(){sync(false)});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState=="visible"||A.dirty)sync(false)});
+(async function(){var c=new URLSearchParams(location.search).get("code");
+if(c&&A.ver){history.replaceState(null,"",location.pathname);try{var j=await token({grant_type:"authorization_code",code:c,code_verifier:A.ver,redirect_uri:redir()});A.rt=j.refresh_token;delete A.ver;grava()}catch(e){msgD="Não foi possível conectar. Tente de novo."}}
+tela();await sync(true)})();
+})();
 </script>
 </body>
 </html>
