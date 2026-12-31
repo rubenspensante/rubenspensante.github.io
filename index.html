@@ -189,9 +189,9 @@ function del(id){dl={k:"t",id:id};dmsg="";draw()}
 function askDel(k,id){dl={k:k,id:id};dmsg="";draw()}
 function tgM(k){am=am==k?"":k;draw()}
 function mrow(k,l,L){var o=am==k;return'<div class="it"><div class="row" style="cursor:pointer" onclick="tgM(\''+k+'\')"><span>'+(o?"▾ ":"▸ ")+l+' <span class="mut">('+L.length+")</span></span><b>"+R(sumT(L))+"</b></div>"+(o?L.slice().sort(function(a,b){return a.venc<b.venc?-1:1}).map(function(t){return'<div class="row mut"><span>'+br(t.venc).slice(0,5)+" · "+esc(t.credor)+(t.num?" · "+esc(t.num):"")+"</span><span>"+R(t.valor)+"</span></div>"}).join(""):"")+"</div>"}
-function vAvencer(){var ab=T.filter(function(t){return!t.pago}),ven=ab.filter(function(t){return t.venc<hoje}),fut=ab.filter(function(t){return t.venc>=hoje}),g={};
+function vAvencer(){var ab=T.filter(function(t){return!t.pago}),ven=ab.filter(function(t){return t.venc<=hoje}),fut=ab.filter(function(t){return t.venc>hoje}),g={};
 fut.forEach(function(t){var k=t.venc.slice(0,7);(g[k]=g[k]||[]).push(t)});
-var h='<div class="card"><div class="big">'+R(sumT(ab))+'</div><div class="mut">'+ab.length+' título(s) em aberto no total</div><div class="row mut" style="margin-top:8px"><span>A vencer (de hoje em diante)</span><b>'+R(sumT(fut))+"</b></div>"+(ven.length?'<div class="row bad"><span>Vencidos em aberto</span><b>'+R(sumT(ven))+"</b></div>":"")+"</div>";
+var h='<div class="card"><div class="big">'+R(sumT(ab))+'</div><div class="mut">'+ab.length+' título(s) em aberto no total</div><div class="row mut" style="margin-top:8px"><span>A vencer (de amanhã em diante)</span><b>'+R(sumT(fut))+"</b></div>"+(ven.length?'<div class="row bad"><span>Vencidos em aberto (inclui hoje)</span><b>'+R(sumT(ven))+"</b></div>":"")+"</div>";
 h+='<div class="card"><b>Mês a mês (em aberto)</b>'+(ven.length?mrow("venc","Vencidos",ven):"")+Object.keys(g).sort().map(function(k){return mrow(k,MN[+k.slice(5)-1]+" "+k.slice(0,4),g[k])}).join("")+(ab.length?"":'<div class="mut">Nenhum título em aberto.</div>')+"</div>";
 var rs="",A=0,P=0;for(var m=1;m<=12;m++){var pre=ay+"-"+p2(m),L=T.filter(function(t){return t.venc.slice(0,7)==pre}),a=sumT(L.filter(function(t){return!t.pago})),p=sumT(L.filter(function(t){return t.pago}));A+=a;P+=p;rs+="<tr><td>"+MN[m-1]+"</td><td>"+R(a)+'</td><td class="bad">'+(p?"-"+R(p):R(0))+"</td><td>"+R(a+p)+"</td></tr>"}
 return h+'<div class="card"><div class="row"><button class="sm" onclick="ay--;draw()">‹</button><b>Resumo de '+ay+'</b><button class="sm" onclick="ay++;draw()">›</button></div><div style="overflow-x:auto"><table><tr><th>Mês</th><th>Em aberto</th><th>Pago</th><th>Total</th></tr>'+rs+"<tr><th>Ano</th><th>"+R(A)+'</th><th class="bad">'+(P?"-"+R(P):R(0))+"</th><th>"+R(A+P)+"</th></tr></table></div></div>"}
@@ -413,7 +413,7 @@ function grava(){localStorage.setItem(AU,JSON.stringify(A))}
 function redir(){return location.origin+location.pathname.replace(/index\.html$/,"")}
 function u64(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function tela(){
-var h='<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px"><b>Dropbox</b><span class="mut" style="font-size:11px">Versão 31/12/2026 00:50</span></div>';
+var h='<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px"><b>Dropbox</b><span class="mut" style="font-size:11px">Versão 31/12/2026 01:27</span></div>';
 if(!A.rt)h+='<div class="mut">Senha dos dados (mín. 8; a mesma em todos os aparelhos)</div><input type="password" id="dbp"><button class="sm" style="margin-top:6px" onclick="dbxLigar()">Conectar ao Dropbox</button>';
 else{h+='<div class="mut">'+(msgD||"Conectado.")+'</div>';
 if(conf)h+='<div class="bad">Os dados deste aparelho e os do Dropbox são diferentes. Escolha qual manter; o outro será substituído.</div><button class="sm" onclick="dbxUsar(this)">Usar os do Dropbox</button> <button class="sm" onclick="dbxEnviar(this)">Enviar os deste aparelho</button>';
