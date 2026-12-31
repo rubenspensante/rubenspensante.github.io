@@ -81,11 +81,20 @@ var f=+bc.slice(5,9),venc="";
 if(f>0){var best=null,bd=1e9;for(var k=-1;k<=2;k++){var c=add("1997-10-07",f+9000*k),df=Math.abs((D(c)-D(hoje))/864e5);if(df<bd){bd=df;best=c}}venc=best}
 return{banco:BANCOS[bc.slice(0,3)]||"Banco "+bc.slice(0,3),valor:+bc.slice(9,19)/100,venc:venc}}
 function save(){sv("titulos",T)}
-function espaca(v){var d=String(v||"").replace(/\D/g,"");if(d.length>47||d[0]=="8"||/^0*$/.test(d))return v;
+function espaca(v){var d=String(v||"").replace(/\D/g,"");if(d[0]=="8"&&d.length<=48)return d.length==44?d:(d.match(/.{1,12}/g)||[]).map(function(b){return(b.slice(0,11)+" "+b.slice(11)).trim()}).join("  ");
+if(d.length>47||/^0*$/.test(d))return v;
 if(d.length==44){var m=function(n){var s=0,p=2;for(var i=n.length-1;i>=0;i--){var x=+n[i]*p;s+=x>9?x-9:x;p=3-p}return(10-s%10)%10};if(!(m(d.slice(0,9))==d[9]&&m(d.slice(10,20))==d[20]))return d}
 return[[0,5],[5,10],[10,15],[15,21],[21,26],[26,32],[32,33],[33,47]].map(function(c){return d.slice(c[0],c[1])}).filter(Boolean).join(" ")}
 function formata(el){var v=el.value,n=espaca(v);if(n==v)return;var k=v.slice(0,el.selectionStart).replace(/\D/g,"").length,i=0;while(k>0&&i<n.length){if(/\d/.test(n[i]))k--;i++}el.value=n;el.setSelectionRange(i,i)}
-function errosCod(v){var d=String(v||"").replace(/\D/g,"");if(!d||/^0+$/.test(d)||d[0]=="8")return"";
+function errosConv(d){if(d.length<3)return"";if("6789".indexOf(d[2])<0)return"Código inválido: o 3º número (identificador de valor) deve ser 6, 7, 8 ou 9.";
+var dg=function(n){var s=0,p=2,dez=d[2]=="6"||d[2]=="7";for(var i=n.length-1;i>=0;i--){var x=+n[i]*p;if(dez){s+=x>9?x-9:x;p=3-p}else{s+=x;p=p==9?2:p+1}}if(dez)return(10-s%10)%10;var r=s%11;return r<2?0:r==10?1:11-r};
+var geral=function(c){return dg(c.slice(0,3)+c.slice(4))==c[3]?"":"dígito geral (4º número) não confere"};
+if(d.length==44){var g=geral(d);return g?"Código inválido: "+g+".":""}
+var er=[],bc="";for(var i=0;i<4;i++){var b=d.substr(i*12,12);bc+=b.slice(0,11);if(b.length==12&&dg(b.slice(0,11))!=b[11])er.push("bloco "+(i+1)+": "+b.slice(0,11)+" "+b[11])}
+if(!er.length&&d.length==48&&geral(bc))er.push(geral(bc));
+return er.length?"Código inválido. Confira: "+er.join("; "):""}
+function errosCod(v){var d=String(v||"").replace(/\D/g,"");if(!d||/^0+$/.test(d))return"";
+if(d[0]=="8")return errosConv(d);
 var m10=function(n){var s=0,p=2;for(var i=n.length-1;i>=0;i--){var x=+n[i]*p;s+=x>9?x-9:x;p=3-p}return(10-s%10)%10},dg=function(c){var s=0,p=2;for(var i=c.length-1;i>=0;i--){s+=+c[i]*p;p=p==9?2:p+1}var r=11-s%11;return r==0||r>9?1:r};
 var barra=d.length==44&&!(m10(d.slice(0,9))==d[9]&&m10(d.slice(10,20))==d[20]);
 if(barra)return dg(d.slice(0,4)+d.slice(5))==d[4]?"":"Código inválido: o dígito verificador geral (5º número) não confere.";
@@ -425,7 +434,7 @@ function grava(){localStorage.setItem(AU,JSON.stringify(A))}
 function redir(){return location.origin+location.pathname.replace(/index\.html$/,"")}
 function u64(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function tela(){
-var h='<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px"><b>Dropbox</b><span class="mut" style="font-size:11px">Versão 31/12/2026 08:48</span></div>';
+var h='<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px"><b>Dropbox</b><span class="mut" style="font-size:11px">Versão 31/12/2026 09:10</span></div>';
 if(!A.rt)h+='<div class="mut">Senha dos dados (mín. 8; a mesma em todos os aparelhos)</div><input type="password" id="dbp"><button class="sm" style="margin-top:6px" onclick="dbxLigar()">Conectar ao Dropbox</button>';
 else{h+='<div class="mut">'+(msgD||"Conectado.")+'</div>';
 if(conf)h+='<div class="bad">Os dados deste aparelho e os do Dropbox são diferentes. Escolha qual manter; o outro será substituído.</div><button class="sm" onclick="dbxUsar(this)">Usar os do Dropbox</button> <button class="sm" onclick="dbxEnviar(this)">Enviar os deste aparelho</button>';
